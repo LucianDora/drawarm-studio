@@ -1,0 +1,423 @@
+index.html<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>笔画工坊 · DrawArm Studio</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css?v=pen13">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">画</div>
+        <div>
+          <div class="brand-title">笔画工坊</div>
+          <div class="brand-subtitle">DrawArm Studio · 三舵机写字工作台</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="connection-state" id="connectionState">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">机械臂未连接</span>
+        </div>
+        <button class="btn btn-secondary" id="servoTestBtn" type="button">
+          <i data-lucide="activity"></i>
+          <span>舵机测试</span>
+        </button>
+        <button class="btn btn-secondary" id="firmwareBtn" type="button">
+          <i data-lucide="cpu"></i>
+          <span>连接说明</span>
+        </button>
+        <button class="btn btn-dark" id="connectBtn" type="button">
+          <i data-lucide="usb"></i>
+          <span>连接 USB 串口</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="panel left-panel">
+        <div class="panel-heading">
+          <div>
+            <div class="eyebrow">输入方式</div>
+            <h2>想画什么</h2>
+          </div>
+          <span class="tiny-badge">原地起笔</span>
+        </div>
+
+        <div class="mode-tabs" role="tablist" aria-label="输入方式">
+          <button class="mode-tab is-active" data-mode="draw" type="button">
+            <i data-lucide="pencil-line"></i>
+            <span>手绘</span>
+          </button>
+          <button class="mode-tab" data-mode="text" type="button">
+            <i data-lucide="type"></i>
+            <span>文字</span>
+          </button>
+          <button class="mode-tab" data-mode="ai" type="button">
+            <i data-lucide="sparkles"></i>
+            <span>AI 单线</span>
+          </button>
+        </div>
+
+        <section class="mode-panel is-active" data-mode-panel="draw">
+          <p class="helper-text">按住画布拖动。第一笔从笔尖现在的位置开始，写完停在末笔。</p>
+          <div class="button-grid">
+            <button class="btn btn-secondary" id="undoBtn" type="button">
+              <i data-lucide="undo-2"></i>
+              <span>撤销一笔</span>
+            </button>
+            <button class="btn btn-secondary" id="clearBtn" type="button">
+              <i data-lucide="trash-2"></i>
+              <span>清空画布</span>
+            </button>
+          </div>
+          <div class="test-kit">
+            <h3>小幅试笔</h3>
+            <p>选字后先调笔高，确认起点再写。“一”适合小幅试笔。</p>
+            <div class="samples">
+              <button class="btn btn-secondary" id="sampleLineBtn" type="button">一</button>
+              <button class="btn btn-secondary" id="sampleTenBtn" type="button">十</button>
+              <button class="btn btn-secondary" id="sampleBoxBtn" type="button">口</button>
+              <button class="btn btn-secondary" id="sampleDaBtn" type="button">大</button>
+            </div>
+            <p>试笔会切换到 50% 和低速，保留方向设置。十、大沿原线折返。</p>
+          </div>
+          <div class="tip-box">
+            <i data-lucide="lightbulb"></i>
+            <span>连接 USB 时 Uno 可能回中。请先移开纸，等机械臂静止后再让笔尖轻触纸面。</span>
+          </div>
+        </section>
+
+        <section class="mode-panel" data-mode-panel="text">
+          <label class="field-label" for="textInput">输入 1–4 个汉字或短词</label>
+          <textarea id="textInput" class="text-input" rows="2" maxlength="6" placeholder="例如：大、十、口">大</textarea>
+          <button class="btn btn-primary btn-wide" id="textGenerateBtn" type="button">
+            <i data-lucide="scan-line"></i>
+            <span>生成文字轨迹</span>
+          </button>
+          <p class="helper-text compact">单独输入一、十、口、大时使用一笔路线。其他文字沿轮廓走线，分开的轮廓之间会留下连线。</p>
+        </section>
+
+        <section class="mode-panel" data-mode-panel="ai">
+          <label class="field-label" for="aiPrompt">描述想生成的字形或图案</label>
+          <textarea id="aiPrompt" class="text-input" rows="3" placeholder="例如：用单线写一个“永”字，占满画布，笔画不要断开">用单线写一个“大”字，占满画布，按上横、撇、捺的顺序给出中心线轨迹</textarea>
+          <button class="btn btn-primary btn-wide" id="aiGenerateBtn" type="button">
+            <i data-lucide="sparkles"></i>
+            <span>让 AI 生成单线笔画</span>
+          </button>
+          <details class="settings-details">
+            <summary>模型接口设置（可选）</summary>
+            <label class="field-label" for="aiEndpoint">OpenAI 兼容接口地址</label>
+            <input id="aiEndpoint" class="text-input single" type="url" value="https://api.openai.com/v1" autocomplete="off">
+            <label class="field-label" for="aiModel">模型名</label>
+            <input id="aiModel" class="text-input single" type="text" value="gpt-4o-mini" autocomplete="off">
+            <label class="field-label" for="aiKey">API Key（只保存在当前页面内存）</label>
+            <input id="aiKey" class="text-input single" type="password" placeholder="sk-..." autocomplete="off">
+            <p class="helper-text compact">公开网站会由浏览器直接请求 HTTPS 的 OpenAI 兼容接口；本地 Ollama 的 <code>http://127.0.0.1:11434/v1</code> 仅在本机 <code>server.py</code> 模式可用。AI 结果会先画到画布上供你检查，不会直接驱动机械臂。</p>
+          </details>
+        </section>
+
+        <details class="lift-box" id="liftBox">
+          <summary>双肩抬笔调试</summary>
+          <p>先连接 USB，再让笔尖轻触废纸。仅在两只舵机驱动不同连杆时试调。不要用手硬掰通电的舵机。</p>
+          <p>第一次只改一只肩一步。网页会按已识别固件使用 1° 或 5°步进。若压纸就立即急停，恢复后换方向。</p>
+          <label for="liftS">右肩 1 · D13 <output id="liftSOut">0°</output></label>
+          <input id="liftS" type="range" min="-5" max="5" value="0" step="1">
+          <label for="liftE">左肩 2 · D11 <output id="liftEOut">0°</output></label>
+          <input id="liftE" type="range" min="-5" max="5" value="0" step="1">
+          <button class="btn btn-secondary btn-wide" id="testLiftBtn" type="button">试抬并放回</button>
+          <label class="check-option"><input type="checkbox" id="useLift" disabled>已确认离纸，换笔画时自动抬笔</label>
+          <p id="liftHint">默认关闭。调好两肩角度，让笔尖离纸且水平偏移尽量小。不同位置的抬升高度可能不同。</p>
+        </details>
+        <div class="stroke-summary">
+          <div class="summary-line">
+            <span>已识别笔画</span>
+            <strong id="strokeCount">0</strong>
+          </div>
+          <div class="summary-line">
+            <span>轨迹点数</span>
+            <strong id="pointCount">0</strong>
+          </div>
+          <div class="summary-line">
+            <span>预计动作时间</span>
+            <strong id="timeEstimate">0 秒</strong>
+          </div>
+        </div>
+      </aside>
+
+      <section class="stage-panel">
+        <div class="stage-toolbar">
+          <div class="stage-title">
+            <div class="eyebrow">工作画布</div>
+            <h1>从当前笔尖起写</h1>
+          </div>
+          <div class="canvas-options">
+            <label class="toggle-label">
+              <input type="checkbox" id="showConnectors" checked>
+              <span>显示连线</span>
+            </label>
+            <button class="icon-button" id="fitBtn" type="button" title="重新适配视图">
+              <i data-lucide="maximize-2"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="canvas-shell">
+          <div class="canvas-frame">
+            <canvas id="drawCanvas" width="900" height="900" aria-label="绘图画布"></canvas>
+            <div class="canvas-hint" id="canvasHint">
+              <div class="hint-icon"><i data-lucide="pen-tool"></i></div>
+              <strong>按住鼠标或手指开始画</strong>
+              <span>也可以载入左侧的“大”字示例</span>
+            </div>
+          </div>
+          <div class="canvas-legend">
+            <span><i class="legend-line ink"></i>笔迹</span>
+            <span><i class="legend-line connector"></i><span id="connectorLegend">会落墨的连线</span></span>
+            <span><i class="legend-dot"></i>第一笔起点</span>
+          </div>
+        </div>
+        <section class="control-section execute-section">
+          <div class="pen-caption" id="penCaption"></div>
+          <div class="progress-head" aria-live="polite">
+            <span id="progressLabel">尚未开始</span>
+            <strong id="progressPercent">0%</strong>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+          <div class="execute-buttons">
+            <button class="btn btn-dark btn-grow" id="simulateBtn" type="button">
+              <i data-lucide="monitor-play"></i><span>模拟试写</span>
+            </button>
+            <button class="btn btn-primary btn-grow" id="playBtn" type="button">
+              <i data-lucide="play"></i>
+              <span>实机落笔</span>
+            </button>
+            <button class="btn btn-danger" id="stopBtn" type="button" disabled>
+              <i data-lucide="square"></i>
+              <span>急停</span>
+            </button>
+          </div>
+          <p class="serial-note" id="serialNote">模拟只在屏幕上运行。实机请先移开纸张，再用电脑版 Chrome 或 Edge 连接 USB。</p>
+        </section>
+      </section>
+
+      <aside class="panel right-panel">
+        <div class="panel-heading">
+          <div>
+            <div class="eyebrow">执行准备</div>
+            <h2>轨迹与机械臂映射</h2>
+          </div>
+          <button class="text-button" id="resetCalibBtn" type="button">恢复 200%</button>
+        </div>
+
+        <section class="control-section">
+          <div class="section-title-row">
+            <h3>映射方式</h3>
+            <span class="tiny-badge teal">近似极坐标</span>
+          </div>
+          <p class="helper-text compact">横向由 D9 底座转动，纵向（纸面上下）由 D13 右肩与 D11 左肩反向协同，让笔架沿水平面向前后伸缩，而不是把手臂抬高或压低。底座回转配合前后伸缩会形成圆弧轨迹，先用圆弧写字，再按实测标定幅度与方向。</p>
+
+          <label class="slider-row" for="charSize">
+            <span>整体字形大小（摆幅倍率）</span>
+            <output id="charSizeOut">200%</output>
+          </label>
+          <input type="range" id="charSize" min="50" max="300" step="5" value="200">
+
+          <label class="slider-row" for="baseSwing">
+            <span>底座左右摆幅</span>
+            <output id="baseSwingOut">±30°</output>
+          </label>
+          <input type="range" id="baseSwing" min="5" max="90" step="1" value="30">
+
+          <label class="slider-row" for="nearAngle">
+            <span>水平前后行程 · 起点参考角</span>
+            <output id="nearAngleOut">75°</output>
+          </label>
+          <input type="range" id="nearAngle" min="0" max="180" step="1" value="75">
+
+          <label class="slider-row" for="farAngle">
+            <span>水平前后行程 · 终点参考角</span>
+            <output id="farAngleOut">105°</output>
+          </label>
+          <input type="range" id="farAngle" min="0" max="180" step="1" value="105">
+
+          <label class="slider-row" for="speed">
+            <span>动作速度</span>
+            <output id="speedOut">55°/秒</output>
+          </label>
+          <input type="range" id="speed" min="2" max="110" step="1" value="55">
+
+          <label class="slider-row" for="stepSize">
+            <span>轨迹细分间距</span>
+            <output id="stepSizeOut">0.024</output>
+          </label>
+          <input type="range" id="stepSize" min="12" max="50" step="2" value="24">
+
+          <div class="direction-grid">
+            <label class="check-option">
+              <input type="checkbox" id="mirrorX">
+              <span>左右方向反转</span>
+            </label>
+            <label class="check-option">
+              <input type="checkbox" id="invertReach">
+              <span>远近方向反转</span>
+            </label>
+          </div>
+          <div class="warning-banner">
+            <i data-lucide="triangle-alert"></i>
+            <span>先用废纸小幅试笔。0–180° 是指令范围，实际连杆可能更早到极限。若顶紧、卡滞或嗡鸣，立即断电。</span>
+          </div>
+        </section>
+
+        <section class="control-section plan-section">
+          <div class="section-title-row">
+            <h3>生成的程序</h3>
+            <span class="tiny-badge" id="commandBadge">0 条指令</span>
+          </div>
+          <div class="plan-preview" id="planPreview">
+            <div class="empty-plan">画布有笔迹后，这里会自动出现串口动作摘要。</div>
+          </div>
+          <div class="warning-banner" id="connectorWarning" hidden>
+            <i data-lucide="triangle-alert"></i>
+            <span id="connectorWarningText"></span>
+          </div>
+        </section>
+
+
+      </aside>
+    </main>
+  </div>
+
+  <dialog class="modal" id="positionDialog" aria-labelledby="positionTitle">
+    <div class="modal-head">
+      <h2 id="positionTitle">确认起笔位置</h2>
+      <span id="positionMode"></span>
+    </div>
+    <div class="modal-body">
+      <h3>1　慢慢靠近纸面</h3>
+      <p id="positionHelp"></p>
+      <div class="position-controls">
+        <select id="jogDirection" aria-label="肩部调节方向">
+          <option value="">选择试降方向</option>
+          <option value="s-">右肩 1 · D13 减小一步</option>
+          <option value="s+">右肩 1 · D13 增加一步</option>
+          <option value="e-">左肩 2 · D11 减小一步</option>
+          <option value="e+">左肩 2 · D11 增加一步</option>
+        </select>
+        <button type="button" class="btn btn-dark" id="jogBtn">试降一步</button>
+        <button type="button" class="btn btn-secondary" id="undoJogBtn">撤回一步</button>
+      </div>
+      <div id="positionStatus" role="status"></div>
+      <h3>2　笔尖轻触纸面后再确认</h3>
+      <p id="positionRange"></p>
+      <p id="positionWarning" class="warning-banner" hidden></p>
+    </div>
+    <div class="position-footer">
+      <button type="button" class="btn btn-secondary" id="cancelPositionBtn" autofocus>取消</button>
+      <button type="button" class="btn btn-primary" id="confirmPositionBtn">确认起点并写字</button>
+    </div>
+  </dialog>
+
+  <dialog class="modal" id="runDialog" aria-labelledby="runTitle">
+    <form method="dialog">
+      <div class="modal-head"><h2 id="runTitle">确认双肩试抬</h2></div>
+      <div class="modal-body">
+        <p id="runSummary"></p>
+        <p id="runWarning" class="warning-banner" hidden></p>
+        <p>请确认移动范围内没有障碍物，手已移开。按 Esc 或点急停可中止发送；Arduino IDE 固件会在当前 5°步结束后停止后续步数。</p>
+        <div class="execute-buttons">
+          <button class="btn btn-secondary" value="cancel" autofocus>取消</button>
+          <button class="btn btn-primary" value="write">开始试抬</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="servoTestDialog" aria-labelledby="servoTestTitle">
+    <div class="modal-head">
+      <div>
+        <div class="eyebrow">逐口排查</div>
+        <h2 id="servoTestTitle">舵机端口测试</h2>
+      </div>
+      <button class="icon-button" id="closeServoTestBtn" type="button" aria-label="关闭">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p>网页只让你在下面选中的那个主板信号端输出测试波形。请先把要测的舵机抬离桌面或脱开连杆，再把它唯一的信号线接到所选端口。</p>
+      <div class="warning-banner">
+        <i data-lucide="triangle-alert"></i>
+        <span>测试会让所选口缓动 <strong>90° → 102° → 78° → 90°</strong>，约 2.3 秒后回中。手离开舵机和连杆；听到嗡鸣、顶紧或发现卡住，立即点“停止测试”。</span>
+      </div>
+      <div class="servo-test-controls">
+        <label class="field-label" for="testPin">选择舵机信号线实际插着的主板端口</label>
+        <select class="text-input single" id="testPin">
+          <option value="9">D9 · 主板数字口 9</option>
+          <option value="10">D10 · 主板数字口 10</option>
+          <option value="11">D11 · 主板数字口 11</option>
+          <option value="12">D12 · 主板数字口 12</option>
+          <option value="13" selected>D13 · 主板数字口 13</option>
+        </select>
+        <button class="btn btn-primary btn-wide" id="runServoTestBtn" type="button" disabled>
+          <i data-lucide="play"></i>
+          <span>开始摆动测试</span>
+        </button>
+      </div>
+      <div class="servo-test-status" id="servoTestStatus" role="status">请先连接 USB 串口。</div>
+      <section class="pair-test-panel" aria-labelledby="pairTestTitle">
+        <div>
+          <div class="eyebrow">完整写字必测</div>
+          <h3 id="pairTestTitle">D13 右肩 + D11 左肩同步前后测试</h3>
+        </div>
+        <p>底座 D9 保持不动。新版固件会用<strong>同一条同步指令</strong>让 D13 加约 6°、D11 减约 6°，停住约 0.6 秒后再同时回原位。两只蓝色舵机应当同时启动、同时结束；如果只有一边动，或整条手臂上下抬而不是让笔架前后移动，请立即点“停止双肩测试”。</p>
+        <button class="btn btn-primary btn-wide" id="runShoulderPairBtn" type="button" disabled>
+          <i data-lucide="move-horizontal"></i>
+          <span>双肩一起前后测试</span>
+        </button>
+        <div class="servo-test-status" id="shoulderPairStatus" role="status">请先连接并确认识别到 D9/D13/D11 与 SYNC 1。</div>
+      </section>
+      <ol class="steps">
+        <li>要判断舵机或主板端口：保持同一只舵机和供电不变，只把信号线换到下一个 D 口，再点一次测试。</li>
+        <li>动了：记录这个口；完全不动：记录该口并换口重测。比较 D9、D10、D11、D12、D13 的结果即可定位。</li>
+        <li>本功能需要搭配新版三舵机标定固件或 ArmStream 固件；旧固件会提示测试失败。</li>
+      </ol>
+    </div>
+  </dialog>
+
+  <dialog class="modal" id="firmwareDialog">
+    <div class="modal-head">
+      <div>
+        <div class="eyebrow">自动识别</div>
+        <h2>先核对主板实际回报的引脚</h2>
+      </div>
+      <button class="icon-button" id="closeFirmwareBtn" type="button" aria-label="关闭">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <ol class="steps">
+        <li><strong>要让 D13 与 D11 真正同时运动，必须让主板回报 <code>PINS 9 13 11</code>、<code>J2 ... D13</code>、<code>J3 ... D11</code> 和 <code>SYNC 1</code>。</strong>网页会读取这些真实状态。若主板还回报 <code>J2 ... D12</code>，网页会提示“右肩 D13 未接管”；此时仍可点“实机落笔”试写，但只有上传新版固件后才能保证两个肩同时动。</li>
+        <li><strong>上传这一版三舵机固件：</strong><a href="ThreeServoArm/ThreeServoArm.ino" download="ThreeServoArm.ino">下载 ThreeServoArm.ino</a>，用 Arduino IDE 打开并按 Uno 上传。上传完先拔插一次 USB 数据线，再回到网页点“连接 USB 串口”。固件状态里看到 <code>PINS 9 13 11</code> 与 <code>SYNC 1</code> 才算右肩 D13 真正接管。</li>
+        <li><strong>为什么以前只有左边 D11 动：</strong>旧固件把 J2 输出写在 D12，而你的右肩线插在 D13；单口测试会临时把测试波形送到 D13，所以测试能动，完整写字却仍走 D12。现在必须把使用 D13/D11 的新固件上传到主板，网页端的安全拦截已经同步修好。</li>
+        <li><strong>双肩控制：</strong>D9 负责左右回转；D13 与 D11 镜像安装，纸面水平前后由两肩<strong>等量反向</strong>驱动。网页把 D9、D13、D11 的目标放进同一条 <code>M 底座 右肩 左肩 毫秒</code>，主板每轮同时写三轴。</li>
+        <li><strong>ArmStream 3：</strong>源码固定使用 D9/D13/D11，也支持 <code>M 底座 肩1 肩2 毫秒</code>；可在<a href="ArmStream/ArmStream.ino" download="ArmStream.ino">这里下载 ArmStream 3</a>。当前优先上传上面的 ThreeServoArm 固件，因为它会在状态里逐项报告引脚供网页核验。</li>
+      </ol>
+      <div class="protocol-box">
+        <div><span>Arduino IDE 固件</span><strong>9600 baud · PINS 9 13 11 · SYNC 1</strong></div>
+        <div><span>它的软限位</span><code>底座 25–155° / 肩 60–120° / 55–125°</code></div>
+        <div><span>双肩水平动作</span><strong>D13 +Δ / D11 −Δ · 同一条 M 指令</strong></div>
+      </div>
+      <p class="helper-text">连接前先关闭 Arduino IDE 的串口监视器，或点它的“断开连接”。如果浏览器没有“串口”权限或找不到设备，请确认使用的是 Chrome/Edge 桌面版，并通过 HTTPS 或 localhost 打开网页。</p>
+    </div>
+  </dialog>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script src="app.js?v=pen13"></script>
+  <script async src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" onload="refreshIcons()"></script>
+</body>
+</html>
